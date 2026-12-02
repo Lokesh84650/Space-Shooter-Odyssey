@@ -19,18 +19,21 @@ public class PlayerService {
     }
 
     public Player registerPlayer(Player player) {
-
-        if (playerRepository.existsByEmail(player.getEmail())) {
-            throw new RuntimeException("Email already registered!");
-        }
-
-        String encodedPassword =
-                passwordEncoder.encode(player.getPassword());
-
-        player.setPassword(encodedPassword);
-
-        return playerRepository.save(player);
+    if (playerRepository.existsByEmail(player.getEmail())) {
+        throw new RuntimeException("Email already registered!");
     }
+
+    String rawPassword = player.getPassword();
+    String encodedPassword = passwordEncoder.encode(rawPassword);
+
+    System.out.println("REGISTER CHECK - Password received: " + (rawPassword != null));
+    System.out.println("REGISTER CHECK - Hash length: " + encodedPassword.length());
+    System.out.println("REGISTER CHECK - Password matches generated hash: " +
+            passwordEncoder.matches(rawPassword, encodedPassword));
+
+    player.setPassword(encodedPassword);
+    return playerRepository.save(player);
+}
     
 public Player loginPlayer(String email, String password) {
 
