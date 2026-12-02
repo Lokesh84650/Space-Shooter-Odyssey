@@ -176,9 +176,9 @@ useEffect(() => {
 
 }, []);
     // Refresh profile and wallet after mission or reward updates
-    useEffect(() => {
+useEffect(() => {
 
-        const refreshWallet = async () => {
+    const refreshWallet = async () => {
 
             try {
 
@@ -188,25 +188,25 @@ useEffect(() => {
                 ]);
 
                 setPlayerProfile(profile);
-                setWallet(walletData);
-                setWalletError("");
+            setWallet(walletData);
+            setWalletError("");
 
             } catch (error) {
 
-                console.error("Wallet refresh error:", error);
-                setWalletError(error.message);
+            console.error("Wallet refresh error:", error);
+            setWalletError(error.message);
 
-            }
+        }
 
-        };
+    };
 
-        window.addEventListener("walletUpdated", refreshWallet);
+    window.addEventListener("walletUpdated", refreshWallet);
 
-        return () => {
-            window.removeEventListener("walletUpdated", refreshWallet);
-        };
+    return () => {
+        window.removeEventListener("walletUpdated", refreshWallet);
+    };
 
-    }, []);
+}, []);
 
     // Load ships from backend and restore selected ship
     useEffect(() => {
@@ -628,7 +628,10 @@ const handleClaimDailyReward = async () => {
                 </section>
 
                 {/* Phaser Game Section */}
-                <section className="game-area" id="play-game">
+               <section
+    className={`game-area ${gameStarted ? "game-active" : ""}`}
+    id="play-game"
+>
 
                     <div className="section-heading">
 

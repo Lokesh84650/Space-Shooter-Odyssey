@@ -242,24 +242,133 @@ this.sessionId = data?.sessionId || null;
         this.sectorNumber = sectorNumber;
     }
 
-   create() {
+create() {
 
     this.cameras.main.setBackgroundColor("#08091F");
 
-        // Background stars
-        this.stars = [];
+  
+// ==========================================
+// RESPONSIVE SCREEN + STAR RESIZING
+// ==========================================
+// ==========================================
+// RESPONSIVE SCREEN + STAR RESIZING
+// ==========================================
 
-        for (let i = 0; i < 100; i++) {
+this.screenWidth = this.scale.width;
+this.screenHeight = this.scale.height;
+
+this.scale.on("resize", (gameSize) => {
+
+    const oldWidth = this.screenWidth;
+    const oldHeight = this.screenHeight;
+
+    this.screenWidth = gameSize.width;
+    this.screenHeight = gameSize.height;
+
+    if (!this.stars) return;
+
+    const starColors = [
+        0xffffff,
+        0x9bdcff,
+        0xbda5ff,
+        0x78f0ff
+    ];
+
+    const addStars = (x, y, width, height) => {
+
+        const count = Math.ceil((width * height) / 4500);
+
+        for (let i = 0; i < count; i++) {
+
+            const size = Phaser.Math.FloatBetween(0.7, 2.2);
+            const baseAlpha = Phaser.Math.FloatBetween(0.5, 0.85);
+
             const star = this.add.circle(
-                Phaser.Math.Between(0, 900),
-                Phaser.Math.Between(0, 600),
-                Phaser.Math.Between(1, 2),
-                0xffffff
+                Phaser.Math.Between(Math.floor(x), Math.floor(x + width)),
+                Phaser.Math.Between(Math.floor(y), Math.floor(y + height)),
+                size,
+                Phaser.Utils.Array.GetRandom(starColors)
             );
 
-            star.setAlpha(Phaser.Math.FloatBetween(0.3, 1));
+            star.setAlpha(baseAlpha);
+            star.setData("speed", Phaser.Math.FloatBetween(0.35, 1.8));
+            star.setData("baseAlpha", baseAlpha);
+            star.setData("twinkle", Phaser.Math.FloatBetween(0, 6.28));
+            star.setData("twinkleSpeed", Phaser.Math.FloatBetween(0.5, 1.2));
+            star.setDepth(-10);
+
             this.stars.push(star);
         }
+    };
+
+    if (this.screenWidth > oldWidth) {
+        addStars(
+            oldWidth,
+            0,
+            this.screenWidth - oldWidth,
+            this.screenHeight
+        );
+    }
+
+    if (this.screenHeight > oldHeight) {
+        const bottomWidth = Math.min(oldWidth, this.screenWidth);
+
+        addStars(
+            0,
+            oldHeight,
+            bottomWidth,
+            this.screenHeight - oldHeight
+        );
+    }
+});
+// ==========================================
+// PREMIUM RESPONSIVE ANIMATED SPACE BACKGROUND
+// ==========================================
+// ==========================================
+// RESPONSIVE ANIMATED SPACE BACKGROUND
+// ==========================================
+
+this.stars = [];
+
+const starColors = [
+    0xffffff,
+    0x9bdcff,
+    0xbda5ff,
+    0x78f0ff
+];
+
+const starCount = Math.max(
+    120,
+    Math.floor(
+        (this.screenWidth * this.screenHeight) / 4500
+    )
+);
+
+for (let i = 0; i < starCount; i++) {
+
+    const size = Phaser.Math.FloatBetween(0.7, 2.2);
+
+    const star = this.add.circle(
+        Phaser.Math.Between(0, this.screenWidth),
+        Phaser.Math.Between(0, this.screenHeight),
+        size,
+        Phaser.Utils.Array.GetRandom(starColors)
+    );
+
+    const speed = Phaser.Math.FloatBetween(0.35, 1.8);
+    const baseAlpha = Phaser.Math.FloatBetween(0.5, 0.85);
+
+    star.setAlpha(baseAlpha);
+
+    star.setData("speed", speed);
+    star.setData("baseAlpha", baseAlpha);
+    star.setData("twinkle", Phaser.Math.FloatBetween(0, 6.28));
+    star.setData("twinkleSpeed", Phaser.Math.FloatBetween(0.5, 1.2));
+
+    star.setDepth(-10);
+
+    this.stars.push(star);
+}
 
         // ==========================================
         // PLAYER SPACESHIP - FIVE UNIQUE DESIGNS
@@ -278,7 +387,10 @@ this.sessionId = data?.sessionId || null;
 
 this.selectedShip = shipName;
 
-        this.ship = this.add.container(450, 500);
+        this.ship = this.add.container(
+    this.screenWidth <= 768 ? this.screenWidth / 2 : 450,
+    this.screenWidth <= 768 ? this.screenHeight * 0.72 : 500
+);
 
         const playerGraphics = this.add.graphics();
 
@@ -566,6 +678,27 @@ this.selectedShip = shipName;
         break;
 }
 
+
+// ==========================================
+// ARCADE SHIP VISUAL DETAILS
+// ==========================================
+
+// Bright arcade-style hull highlights
+playerGraphics.lineStyle(2, colors.light, 0.8);
+
+// Central energy line
+playerGraphics.lineBetween(0, -25, 0, 16);
+
+// Wing panel highlights
+playerGraphics.lineBetween(-18, 9, -32, 22);
+playerGraphics.lineBetween(18, 9, 32, 22);
+
+// Engine glow details
+playerGraphics.fillStyle(colors.light, 0.9);
+playerGraphics.fillCircle(-7, 29, 2.5);
+playerGraphics.fillCircle(7, 29, 2.5);
+
+
 // Unique engine flames for each spaceship
 const engineFlame = this.add.graphics();
 
@@ -851,69 +984,129 @@ this.input.on("pointermove", (pointer) => {
         !this.isPaused &&
         !this.missionCompleted
     ) {
+        const isMobile = this.scale.width <= 768;
+
         // Move spaceship with finger
-        this.ship.x = Phaser.Math.Clamp(pointer.worldX, 35, 865);
-        this.ship.y = Phaser.Math.Clamp(pointer.worldY, 300, 570);
+        this.ship.x = Phaser.Math.Clamp(
+            pointer.worldX,
+            35,
+            isMobile ? this.screenWidth - 35 : 865
+        );
+const mobileBottomLimit = this.screenHeight - 75;
+
+this.ship.y = Phaser.Math.Clamp(
+    pointer.worldY,
+    isMobile ? Math.min(this.screenHeight * 0.35, mobileBottomLimit) : 300,
+    isMobile ? mobileBottomLimit : 570
+);
 
         // Automatically shoot while finger is touching and moving
         this.touchFireActive = true;
     }
 });
-    // HUD background panels
+
+    // ==========================================
+    // RESPONSIVE HUD - DESKTOP + MOBILE
+    // ==========================================
+
+    const isMobile = this.screenWidth <= 768;
+
+    const hudPanelWidth = isMobile
+        ? this.screenWidth * 0.46
+        : 260;
+
+    const rightPanelWidth = isMobile
+        ? this.screenWidth * 0.46
+        : 235;
+
+    const hudHeight = isMobile ? 68 : 88;
+    const rightPanelX = isMobile
+        ? this.screenWidth - rightPanelWidth - 8
+        : 650;
+
+    const leftPanelX = isMobile ? 8 : 12;
+    const panelY = isMobile ? 8 : 12;
+
     this.hudGraphics = this.add.graphics().setDepth(19);
 
-    this.hudGraphics.fillStyle(0x08091f, 0.88);
-    this.hudGraphics.fillRoundedRect(12, 12, 260, 88, 12);
-    this.hudGraphics.lineStyle(1, 0x00d9ff, 0.55);
-    this.hudGraphics.strokeRoundedRect(12, 12, 260, 88, 12);
+    // Left HUD panel
+    this.hudGraphics.fillStyle(0x08091f, 0.94);
+    this.hudGraphics.fillRoundedRect(
+        leftPanelX, panelY, hudPanelWidth, hudHeight, 10
+    );
 
-    this.hudGraphics.fillStyle(0x08091f, 0.88);
-    this.hudGraphics.fillRoundedRect(650, 12, 235, 75, 12);
-    this.hudGraphics.lineStyle(1, 0x8b5cf6, 0.65);
-    this.hudGraphics.strokeRoundedRect(650, 12, 235, 75, 12);
+    this.hudGraphics.lineStyle(2, 0x00eaff, 0.9);
+    this.hudGraphics.strokeRoundedRect(
+        leftPanelX, panelY, hudPanelWidth, hudHeight, 10
+    );
+
+    // Right HUD panel
+    this.hudGraphics.fillStyle(0x08091f, 0.94);
+    this.hudGraphics.fillRoundedRect(
+        rightPanelX, panelY, rightPanelWidth, isMobile ? 68 : 75, 10
+    );
+
+    this.hudGraphics.lineStyle(2, 0x9b6cff, 0.95);
+    this.hudGraphics.strokeRoundedRect(
+        rightPanelX, panelY, rightPanelWidth, isMobile ? 68 : 75, 10
+    );
 
     // Score
-    this.scoreText = this.add.text(28, 24, "SCORE: 0", {
-        fontSize: "22px",
-        color: "#00eaff",
-        fontStyle: "bold"
-    }).setDepth(20);
+    this.scoreText = this.add.text(
+        isMobile ? leftPanelX + 10 : 28,
+        isMobile ? 15 : 24,
+        "SCORE: 0",
+        {
+            fontSize: isMobile ? "13px" : "22px",
+            color: "#00eaff",
+            fontStyle: "bold"
+        }
+    ).setDepth(20);
 
     // Health label
     this.healthText = this.add.text(
-        28, 57,
+        isMobile ? leftPanelX + 10 : 28,
+        isMobile ? 35 : 57,
         "HEALTH: " + this.health + " / " + this.maxHealth,
         {
-            fontSize: "16px",
+            fontSize: isMobile ? "11px" : "16px",
             color: "#8cffbd",
             fontStyle: "bold"
         }
     ).setDepth(20);
 
-    // Graphical health bar
+    // Health bar
     this.healthBarBackground = this.add.graphics().setDepth(20);
     this.healthBarFill = this.add.graphics().setDepth(21);
     this.updateHealthUI();
 
-    // Mission and wave information
+    // Mission
     this.missionText = this.add.text(
-        767, 27,
+        isMobile ? rightPanelX + rightPanelWidth / 2 : 767,
+        isMobile ? 18 : 27,
         "MISSION: " + this.missionNumber,
         {
-            fontSize: "17px",
+            fontSize: isMobile ? "12px" : "17px",
             color: "#ffffff",
             fontStyle: "bold",
             align: "center"
         }
     ).setOrigin(0.5).setDepth(20);
 
-    this.waveText = this.add.text(767, 54, "WAVE: 1 / 5", {
-        fontSize: "17px",
-        color: "#ffe66d",
-        fontStyle: "bold",
-        align: "center"
-    }).setOrigin(0.5).setDepth(20);
+    // Wave
+    this.waveText = this.add.text(
+        isMobile ? rightPanelX + rightPanelWidth / 2 : 767,
+        isMobile ? 43 : 54,
+        "WAVE: 1 / 5",
+        {
+            fontSize: isMobile ? "12px" : "17px",
+            color: "#ffe66d",
+            fontStyle: "bold",
+            align: "center"
+        }
+    ).setOrigin(0.5).setDepth(20);
 
+    
     // Centre notifications
     this.messageText = this.add.text(450, 250, "", {
         fontSize: "34px",
@@ -924,16 +1117,21 @@ this.input.on("pointermove", (pointer) => {
         align: "center"
     }).setOrigin(0.5).setDepth(80);
 
+    
     // Boss information
-    this.bossNameText = this.add.text(450, 90, "", {
-        fontSize: "23px",
+
+    this.bossNameText = this.add.text(450, 65, "", {
+        fontSize: "25px",
         color: "#ff5555",
-        fontStyle: "bold"
-    }).setOrigin(0.5).setDepth(30).setVisible(false);
+        fontStyle: "bold",
+        stroke: "#000000",
+        strokeThickness: 4
+    }).setOrigin(0.5).setDepth(35).setVisible(false);
 
     this.bossHealthGraphics = this.add.graphics()
-        .setDepth(30)
+        .setDepth(34)
         .setVisible(false);
+
 
     // Power-up inventory (existing system retained)
     this.powerupText = this.add.text(20, 115, "", {
@@ -1024,35 +1222,76 @@ this.input.on("pointermove", (pointer) => {
         this.startNewMission();
     });
 
-    // Pause controls
-    this.pauseText = this.add.text(865, 105, "II", {
-        fontSize: "22px",
-        color: "#ffffff",
-        backgroundColor: "#6c35ff",
-        padding: { x: 12, y: 8 },
-        fontStyle: "bold"
-    }).setOrigin(0.5).setDepth(120).setInteractive({
-        useHandCursor: true
-    });
+// Modern floating Pause button
+
+
+this.pauseText = this.add.text(
+    isMobile ? this.screenWidth - 28 : 865,
+    isMobile ? 100 : 115,
+    "Ⅱ",
+    {
+        fontSize: isMobile ? "19px" : "25px",
+        color: "#00eaff",
+        backgroundColor: "#10152f",
+        padding: isMobile
+            ? { x: 9, y: 6 }
+            : { x: 13, y: 9 },
+        fontStyle: "bold",
+        stroke: "#00eaff",
+        strokeThickness: 1
+    }
+)
+.setOrigin(0.5)
+.setDepth(120)
+.setInteractive({
+    useHandCursor: true
+});
+
+
+    // Pause overlay - responsive for mobile and desktop
+    const pauseCenterX = this.screenWidth / 2;
+    const pauseCenterY = this.screenHeight / 2;
+    const mobilePause = this.screenWidth <= 768;
 
     this.pauseOverlay = this.add.rectangle(
-        450, 300, 900, 600, 0x000000, 0.8
+        pauseCenterX,
+        pauseCenterY,
+        this.screenWidth,
+        this.screenHeight,
+        0x000000,
+        0.8
     ).setDepth(120).setVisible(false);
 
-    this.pausedTitle = this.add.text(450, 240, "GAME PAUSED", {
-        fontSize: "42px",
-        color: "#00ffff",
-        fontStyle: "bold"
-    }).setOrigin(0.5).setDepth(121).setVisible(false);
+    // Paused title
+    this.pausedTitle = this.add.text(
+        pauseCenterX,
+        pauseCenterY - (mobilePause ? 45 : 60),
+        "GAME PAUSED",
+        {
+            fontSize: mobilePause ? "26px" : "42px",
+            color: "#00ffff",
+            fontStyle: "bold",
+            align: "center"
+        }
+    ).setOrigin(0.5).setDepth(121).setVisible(false);
 
-    this.resumeText = this.add.text(450, 330, "RESUME GAME", {
-        fontSize: "25px",
-        color: "#ffffff",
-        backgroundColor: "#087f5b",
-        padding: { x: 25, y: 15 },
-        fontStyle: "bold"
-    }).setOrigin(0.5).setDepth(121).setVisible(false)
+    // Resume button
+    this.resumeText = this.add.text(
+        pauseCenterX,
+        pauseCenterY + (mobilePause ? 25 : 30),
+        "RESUME GAME",
+        {
+            fontSize: mobilePause ? "17px" : "25px",
+            color: "#ffffff",
+            backgroundColor: "#087f5b",
+            padding: mobilePause
+                ? { x: 16, y: 10 }
+                : { x: 25, y: 15 },
+            fontStyle: "bold"
+        }
+    ).setOrigin(0.5).setDepth(121).setVisible(false)
         .setInteractive({ useHandCursor: true });
+
 
     this.pauseText.on("pointerdown", () => {
         this.togglePause();
@@ -1062,9 +1301,9 @@ this.input.on("pointermove", (pointer) => {
         this.togglePause();
     });
 
-    this.updatePowerupUI();
+       this.updatePowerupUI();
+    
 }
-
 
     // ==========================================
     // 8. POWER-UP INVENTORY UI
@@ -1075,10 +1314,39 @@ updatePowerupUI() {
         this.powerupText.setVisible(false);
     }
 }
-    // ==========================================
-// 10. START NORMAL WAVE
+
+togglePause() {
+
+    if (this.gameOver) return;
+
+    this.isPaused = !this.isPaused;
+
+    this.pauseOverlay.setVisible(this.isPaused);
+    this.pausedTitle.setVisible(this.isPaused);
+    this.resumeText.setVisible(this.isPaused);
+    this.pauseText.setVisible(!this.isPaused);
+}
+
+// ==========================================
+// PAUSE / RESUME GAME
 // ==========================================
 
+togglePause() {
+
+    if (this.gameOver) return;
+
+    this.isPaused = !this.isPaused;
+
+    this.pauseOverlay.setVisible(this.isPaused);
+    this.pausedTitle.setVisible(this.isPaused);
+    this.resumeText.setVisible(this.isPaused);
+    this.pauseText.setVisible(!this.isPaused);
+}
+
+
+// ==========================================
+// 10. START NORMAL WAVE
+// ==========================================
 
 async restartCurrentMission() {
 
@@ -1100,7 +1368,7 @@ async restartCurrentMission() {
             this.selectedShip
         );
 
-        if (!response.sessionId) {
+        if (!response || !response.sessionId) {
             throw new Error("New session ID was not returned.");
         }
 
@@ -1121,18 +1389,24 @@ async restartCurrentMission() {
 }
 
 
-
+// ==========================================
+// START NEXT MISSION
+// ==========================================
 
 async startNewMission() {
 
-    if (!this.missionCompleted) return;
+    // Prevent starting if mission is not completed
+    // or another request is already running.
+    if (!this.missionCompleted || this.startingNextMission) return;
 
-    this.nextMissionText.setVisible(false);
-    this.playAgainText.setVisible(false);
+    this.startingNextMission = true;
+
     this.nextMissionText.disableInteractive();
+    this.nextMissionText.setText("STARTING NEXT MISSION...");
+    this.nextMissionText.setVisible(true);
 
-    this.messageText.setText("PREPARING NEXT MISSION...");
-    this.messageText.setVisible(true);
+    this.playAgainText.setVisible(false);
+    this.messageText.setVisible(false);
 
     const nextMissionNumber = this.missionNumber + 1;
 
@@ -1150,7 +1424,7 @@ async startNewMission() {
             this.selectedShip
         );
 
-        if (!response.sessionId) {
+        if (!response || !response.sessionId) {
             throw new Error("Backend did not return a new session ID.");
         }
 
@@ -1159,6 +1433,7 @@ async startNewMission() {
             id: missionId
         };
 
+        // Restart the scene with the new mission and session.
         this.scene.restart({
             selectedShip: this.selectedShip,
             selectedMission: nextMission,
@@ -1168,22 +1443,35 @@ async startNewMission() {
     } catch (error) {
         console.error("Unable to start next mission:", error);
 
-        this.messageText.setText(
-            "NEXT MISSION FAILED TO START. CHECK CONNECTION."
-        );
-        this.messageText.setVisible(true);
+        this.startingNextMission = false;
 
+        this.nextMissionText.setText("NEXT MISSION");
         this.nextMissionText.setVisible(true);
+
         this.nextMissionText.setInteractive({
             useHandCursor: true
         });
+
+        this.playAgainText.setVisible(true);
+
+        this.messageText.setText(
+            "NEXT MISSION FAILED TO START. CHECK CONNECTION."
+        );
+
+        this.messageText.setVisible(true);
     }
 }
+
+
+// ==========================================
+// START WAVE
+// ==========================================
+
 startWave(waveNumber) {
 
     if (this.gameOver || this.missionCompleted) return;
 
-    // The fifth wave is the boss wave
+    // The fifth wave is the boss wave.
     if (waveNumber > 4) {
         this.startBossWave();
         return;
@@ -1198,8 +1486,9 @@ startWave(waveNumber) {
     );
 
     this.waveQueue = [...WAVE_PLANS[waveNumber - 1]];
+
     this.waveKills = 0;
-this.waveRequiredKills = this.waveQueue.length;
+    this.waveRequiredKills = this.waveQueue.length;
 
     this.nextSpawnTime = this.time.now + 1000;
 
@@ -1207,15 +1496,18 @@ this.waveRequiredKills = this.waveQueue.length;
     this.messageText.setVisible(true);
 
     this.time.delayedCall(1200, () => {
+
         if (!this.gameOver && !this.missionCompleted) {
             this.messageText.setVisible(false);
         }
+
     });
 }
 
 
-      // ==========================================
-    // 11. SPAWN ENEMIES FROM ALL FOUR DIRECTIONS
+
+    // ==========================================
+    // 11. SPAWN ENEMIES FROM THREE DIRECTIONS
     // ==========================================
 
     spawnNextEnemy(time) {
@@ -1232,53 +1524,41 @@ this.waveRequiredKills = this.waveQueue.length;
         // Get the next enemy type
         const type = this.waveQueue.shift();
 
-        // Cycle through four directions:
-        // 0 = Top, 1 = Right, 2 = Bottom, 3 = Left
+        // 0 = Top, 1 = Right, 2 = Left
         const side = this.spawnSide % 3;
-
-       this.spawnSide = (this.spawnSide + 1) % 3;
+        this.spawnSide = (this.spawnSide + 1) % 3;
 
         let x;
         let y;
 
-        // ======================================
         // TOP SIDE
-        // ======================================
-
         if (side === 0) {
-
-            x = Phaser.Math.Between(80, 820);
+            x = Phaser.Math.Between(80, this.screenWidth - 80);
             y = -60;
-
         }
 
-        // ======================================
         // RIGHT SIDE
-        // ======================================
-
         else if (side === 1) {
-
-            x = 960;
-            y = Phaser.Math.Between(80, 520);
-
+            x = this.screenWidth + 60;
+            y = Phaser.Math.Between(80, this.screenHeight - 80);
         }
 
-        
-
-        // ======================================
         // LEFT SIDE
-        // ======================================
-
         else {
-
             x = -60;
-            y = Phaser.Math.Between(80, 520);
-
+            y = Phaser.Math.Between(80, this.screenHeight - 80);
         }
 
-        // Choose a random target inside the game screen
-        const targetX = Phaser.Math.Between(100, 800);
-        const targetY = Phaser.Math.Between(100, 500);
+        // Responsive enemy target positions
+        const targetX = Phaser.Math.Between(
+            100,
+            Math.max(100, this.screenWidth - 100)
+        );
+
+        const targetY = Phaser.Math.Between(
+            100,
+            Math.max(100, this.screenHeight - 100)
+        );
 
         // Create the enemy spaceship
         const enemy = this.createEnemy(
@@ -1290,9 +1570,9 @@ this.waveRequiredKills = this.waveQueue.length;
         );
 
         if (enemy) {
-
             enemy.enemyType = type;
-            // Calculate the direction towards the target
+
+            // Calculate direction towards the target
             const angle = Phaser.Math.Angle.Between(
                 x,
                 y,
@@ -1304,17 +1584,16 @@ this.waveRequiredKills = this.waveQueue.length;
             enemy.velocityX = Math.cos(angle) * enemy.speed;
             enemy.velocityY = Math.sin(angle) * enemy.speed;
 
-            // Rotate the spaceship towards its movement direction
+            // Rotate spaceship towards movement direction
             enemy.rotation = angle - Math.PI / 2;
 
-            // Add the enemy to the active enemy list
+            // Add enemy to active enemy list
             this.enemies.push(enemy);
         }
 
-        // Set the delay before spawning another enemy
+        // Set delay before spawning another enemy
         this.nextSpawnTime = time + 1700;
     }
-
 
    
 
@@ -1405,6 +1684,30 @@ this.waveRequiredKills = this.waveQueue.length;
             graphics.fillStyle(0xffffff, 1);
             graphics.fillEllipse(0, -8, 14, 24);
         }
+
+
+// ==========================================
+// ARCADE ENEMY VISUAL DETAILS
+// ==========================================
+
+// Bright enemy cockpit
+graphics.fillStyle(0xffffff, 0.95);
+graphics.fillCircle(0, -8, 4);
+
+// Cockpit glow
+graphics.fillStyle(mainColor, 0.8);
+graphics.fillCircle(0, -8, 2);
+
+// Wing panel highlights
+graphics.lineStyle(2, 0xffffff, 0.65);
+graphics.lineBetween(-15, 3, -28, -8);
+graphics.lineBetween(15, 3, 28, -8);
+
+// Arcade energy lights
+graphics.fillStyle(0xffee66, 0.95);
+graphics.fillCircle(-10, 13, 2);
+graphics.fillCircle(10, 13, 2);
+
 
         enemy.add(graphics);
         enemy.setScale(settings.scale);
@@ -1574,6 +1877,8 @@ updateHealthUI() {
         return;
     }
 
+    const isMobile = this.screenWidth <= 768;
+
     const percentage = Phaser.Math.Clamp(
         this.health / this.maxHealth,
         0,
@@ -1584,10 +1889,18 @@ updateHealthUI() {
         "HEALTH: " + this.health + " / " + this.maxHealth
     );
 
+    // Responsive health bar dimensions
+    const barX = 28;
+    const barY = 82;
+    const barWidth = isMobile ? 140 : 220;
+    const barHeight = isMobile ? 7 : 9;
+
     // Health bar background
     this.healthBarBackground.clear();
     this.healthBarBackground.fillStyle(0x252b45, 1);
-    this.healthBarBackground.fillRoundedRect(28, 82, 220, 9, 4);
+    this.healthBarBackground.fillRoundedRect(
+        barX, barY, barWidth, barHeight, 4
+    );
 
     // Health bar fill
     this.healthBarFill.clear();
@@ -1603,10 +1916,10 @@ updateHealthUI() {
     if (percentage > 0) {
         this.healthBarFill.fillStyle(healthColor, 1);
         this.healthBarFill.fillRoundedRect(
-            28,
-            82,
-            220 * percentage,
-            9,
+            barX,
+            barY,
+            barWidth * percentage,
+            barHeight,
             4
         );
     }
@@ -1740,7 +2053,9 @@ updateHealthUI() {
     }
 // ==========================================
 // 20. ENEMY DESTRUCTION AND REWARDS
-// ==========================================
+//
+
+
 destroyEnemy(enemy, killedByBullet = false) {
 
     if (!enemy || !enemy.active) return;
@@ -1767,6 +2082,9 @@ destroyEnemy(enemy, killedByBullet = false) {
     const dropX = enemy.x;
     const dropY = enemy.y;
 
+    // Show explosion before destroying enemy
+    this.createEnemyExplosion(dropX, dropY);
+
     enemy.destroy();
 
     // 45% chance of dropping a reward
@@ -1774,6 +2092,79 @@ destroyEnemy(enemy, killedByBullet = false) {
         this.createPickup(dropX, dropY);
     }
 }
+
+
+
+ // ENEMY EXPLOSION EFFECT
+ // ==========================================
+
+createEnemyExplosion(x, y) {
+
+    // Bright central flash
+    const flash = this.add.circle(
+        x, y, 16, 0xffffff, 1
+    );
+
+    flash.setDepth(22);
+
+    this.tweens.add({
+        targets: flash,
+        scale: 3,
+        alpha: 0,
+        duration: 220,
+        ease: "Cubic.easeOut",
+        onComplete: () => flash.destroy()
+    });
+
+    // Large glowing orange explosion ring
+    const ring = this.add.circle(x, y, 12, 0xff8800, 0);
+
+    ring.setStrokeStyle(5, 0xffcc00, 1);
+    ring.setDepth(21);
+
+    this.tweens.add({
+        targets: ring,
+        radius: 65,
+        alpha: 0,
+        duration: 450,
+        ease: "Cubic.easeOut",
+        onComplete: () => ring.destroy()
+    });
+
+    // Bright explosion particles
+    for (let i = 0; i < 14; i++) {
+
+        const colors = [
+            0xffff00,
+            0xff8800,
+            0xff4500,
+            0xffffff
+        ];
+
+        const color = colors[i % colors.length];
+
+        const particle = this.add.circle(
+            x, y, Phaser.Math.Between(3, 5), color
+        );
+
+        particle.setDepth(23);
+
+        const angle = (Math.PI * 2 / 14) * i;
+        const distance = Phaser.Math.Between(35, 75);
+
+        this.tweens.add({
+            targets: particle,
+            x: x + Math.cos(angle) * distance,
+            y: y + Math.sin(angle) * distance,
+            alpha: 0,
+            scale: 0.1,
+            duration: 450,
+            ease: "Cubic.easeOut",
+            onComplete: () => particle.destroy()
+        });
+    }
+}
+
 
     // ==========================================
     // 21. CREATE COMBAT PICKUP
@@ -2076,7 +2467,12 @@ startBossWave() {
 
         const difficulty = 1 + (this.missionNumber - 1) * 0.15;
 
-        const boss = this.add.container(450, 130);
+        const isMobileBoss = this.screenWidth <= 768;
+
+const boss = this.add.container(
+    isMobileBoss ? this.screenWidth / 2 : 450,
+    130
+);
 
         const graphics = this.add.graphics();
 
@@ -2162,6 +2558,9 @@ graphics.setDepth(8);
 
         boss.add(graphics);
         boss.setDepth(8);
+        if (isMobileBoss) {
+    boss.setScale(0.65);
+}
 
         boss.health = Math.round(settings.health * difficulty);
         boss.maxHealth = boss.health;
@@ -2192,37 +2591,65 @@ boss.nextBombAt = this.time.now + 1800;
     // 28. UPDATE BOSS HEALTH BAR
     // ==========================================
 
-    updatebossHealthGraphics() {
 
-        if (!this.boss || !this.boss.active) return;
+updatebossHealthGraphics() {
 
-        const percentage = Phaser.Math.Clamp(
-            this.boss.health / this.boss.maxHealth,
-            0,
-            1
-        );
+    if (!this.boss || !this.boss.active) return;
 
-        this.bossHealthGraphics.clear();
+    const isMobile = this.screenWidth <= 768;
 
-        this.bossHealthGraphics.fillStyle(0x333333, 1);
-        this.bossHealthGraphics.fillRoundedRect(
-            250, 75, 400, 18, 5
-        );
+    const percentage = Phaser.Math.Clamp(
+        this.boss.health / this.boss.maxHealth,
+        0,
+        1
+    );
 
+    const barWidth = isMobile ? 200 : 400;
+    const barHeight = isMobile ? 10 : 18;
+
+    const barX = isMobile
+        ? (this.screenWidth - barWidth) / 2
+        : 250;
+
+    const barY = isMobile ? 165 : 75;
+
+    // Position boss name above health bar
+    if (this.bossNameText) {
+        if (isMobile) {
+            this.bossNameText.setPosition(
+                this.screenWidth / 2,
+                barY - 20
+            );
+            this.bossNameText.setOrigin(0.5);
+        }
+    }
+
+    this.bossHealthGraphics.clear();
+
+    // Background
+    this.bossHealthGraphics.fillStyle(0x333333, 1);
+    this.bossHealthGraphics.fillRoundedRect(
+        barX, barY, barWidth, barHeight, 5
+    );
+
+    // Health fill
+    if (percentage > 0) {
         this.bossHealthGraphics.fillStyle(0xff2222, 1);
         this.bossHealthGraphics.fillRoundedRect(
-            250, 75, 400 * percentage, 18, 5
-        );
-
-        this.bossHealthGraphics.lineStyle(2, 0xffffff, 1);
-        this.bossHealthGraphics.strokeRoundedRect(
-            250, 75, 400, 18, 5
+            barX, barY, barWidth * percentage, barHeight, 5
         );
     }
 
-    // ==========================================
-    // 29. UPDATE BOSS MOVEMENT
-    // ==========================================
+    // Border
+    this.bossHealthGraphics.lineStyle(2, 0xffffff, 1);
+    this.bossHealthGraphics.strokeRoundedRect(
+        barX, barY, barWidth, barHeight, 5
+    );
+}
+
+// ==========================================
+// 29. UPDATE BOSS MOVEMENT
+// ==========================================
 
 updateBoss(delta) {
 
@@ -2230,6 +2657,8 @@ updateBoss(delta) {
 
     const boss = this.boss;
     const movement = delta / 16.67;
+
+    const isMobile = this.screenWidth <= 768;
 
     // Slow down the boss movement animation
     boss.moveTime += delta * 0.45;
@@ -2250,44 +2679,114 @@ updateBoss(delta) {
         (boss.phase === 1 ? 0.45 :
          boss.phase === 2 ? 0.55 : 0.65);
 
+    // Boss movement boundaries
+    // Boss graphic is approximately 105 pixels wide
+    const bossHalfWidth = isMobile
+        ? 105 * (boss.scaleX || 0.65) + 8
+        : 105;
+
+    const leftLimit = isMobile
+        ? bossHalfWidth
+        : 120;
+
+    const rightLimit = isMobile
+        ? this.screenWidth - bossHalfWidth
+        : 780;
+
+    const centerX = isMobile
+        ? this.screenWidth / 2
+        : 450;
+
+    const movementRange = Math.max(
+        0,
+        (rightLimit - leftLimit) / 2
+    );
+
     switch (boss.pattern) {
 
-        case "sweep":
+        case "sweep": {
+
             boss.x += boss.direction * phaseSpeed * movement;
 
-            if (boss.x >= 780 || boss.x <= 120) {
-                boss.direction *= -1;
+            if (boss.x >= rightLimit) {
+                boss.x = rightLimit;
+                boss.direction = -1;
+            }
+
+            if (boss.x <= leftLimit) {
+                boss.x = leftLimit;
+                boss.direction = 1;
             }
 
             boss.y = 125 + Math.sin(boss.moveTime / 500) * 35;
-            break;
 
-        case "serpent":
-            boss.x = 450 + Math.sin(boss.moveTime / 350) * 280;
+            break;
+        }
+
+        case "serpent": {
+
+            const range = isMobile ? movementRange : 280;
+
+            boss.x = centerX +
+                Math.sin(boss.moveTime / 350) * range;
+
             boss.y = 130 + Math.sin(boss.moveTime / 200) * 30;
-            break;
 
-        case "orbit":
-            boss.x = 450 + Math.cos(boss.moveTime / 650) * 250;
+            break;
+        }
+
+        case "orbit": {
+
+            const range = isMobile ? movementRange : 250;
+
+            boss.x = centerX +
+                Math.cos(boss.moveTime / 650) * range;
+
             boss.y = 140 + Math.sin(boss.moveTime / 650) * 45;
-            break;
 
-        case "zigzag":
-            boss.x = 450 + Math.sin(boss.moveTime / 250) * 300;
+            break;
+        }
+
+        case "zigzag": {
+
+            const range = isMobile ? movementRange : 300;
+
+            boss.x = centerX +
+                Math.sin(boss.moveTime / 250) * range;
+
             boss.y = 120 + Math.cos(boss.moveTime / 350) * 55;
-            break;
 
-        case "emperor":
-            boss.x = 450 + Math.sin(boss.moveTime / 400) * 260;
+            break;
+        }
+
+        case "emperor": {
+
+            const range = isMobile ? movementRange : 260;
+
+            boss.x = centerX +
+                Math.sin(boss.moveTime / 400) * range;
+
             boss.y = 130 + Math.sin(boss.moveTime / 600) * 45;
-            break;
 
-        default:
+            break;
+        }
+
+        default: {
+
             boss.x += boss.direction * phaseSpeed * movement;
 
-            if (boss.x >= 780 || boss.x <= 120) {
-                boss.direction *= -1;
+            if (boss.x >= rightLimit) {
+                boss.x = rightLimit;
+                boss.direction = -1;
             }
+
+            if (boss.x <= leftLimit) {
+                boss.x = leftLimit;
+                boss.direction = 1;
+            }
+
+            break;
+        }
     }
 
     // Boss collision with player
@@ -2379,102 +2878,165 @@ updateBossBombs(delta) {
 }
 
 
-    // ==========================================
-    // 30. BOSS DEFEAT
-    // ==========================================
+// ==========================================
+// 30. BOSS DEFEAT
+// ==========================================
 
-    defeatBoss() {
+defeatBoss() {
 
-        if (!this.boss || this.bossDefeated) return;
+    if (!this.boss || this.bossDefeated) return;
 
-        this.bossDefeated = true;
-        this.bossesDefeated++;
+    this.bossDefeated = true;
+    this.bossesDefeated++;
 
-        this.score += 5000;
-        this.scoreText.setText("SCORE: " + this.score);
+    this.score += 5000;
+    this.scoreText.setText("SCORE: " + this.score);
 
-        const explosion = this.add.circle(
-            this.boss.x,
-            this.boss.y,
-            50,
-            0xffaa00,
-            0.9
+    // Save boss position for the explosion
+    const bossX = this.boss.x;
+    const bossY = this.boss.y;
+
+    // 1. Bright white central flash
+    const flash = this.add.circle(
+        bossX,
+        bossY,
+        45,
+        0xffffff,
+        1
+    );
+
+    flash.setDepth(30);
+
+    this.tweens.add({
+        targets: flash,
+        scale: 3,
+        alpha: 0,
+        duration: 350,
+        ease: "Cubic.easeOut",
+        onComplete: () => flash.destroy()
+    });
+
+    // 2. Large golden explosion ring
+    const outerRing = this.add.circle(
+        bossX,
+        bossY,
+        50,
+        0xff8800,
+        0
+    );
+
+    outerRing.setStrokeStyle(10, 0xffcc00, 1);
+    outerRing.setDepth(29);
+
+    this.tweens.add({
+        targets: outerRing,
+        radius: 160,
+        alpha: 0,
+        duration: 850,
+        ease: "Cubic.easeOut",
+        onComplete: () => outerRing.destroy()
+    });
+
+    // 3. Second bright orange ring
+    const innerRing = this.add.circle(
+        bossX,
+        bossY,
+        30,
+        0xff4500,
+        0
+    );
+
+    innerRing.setStrokeStyle(6, 0xffffff, 1);
+    innerRing.setDepth(29);
+
+    this.tweens.add({
+        targets: innerRing,
+        radius: 110,
+        alpha: 0,
+        duration: 650,
+        ease: "Cubic.easeOut",
+        onComplete: () => innerRing.destroy()
+    });
+
+    // 4. Boss explosion particles
+    const colors = [
+        0xffffff,
+        0xffff00,
+        0xffcc00,
+        0xff8800,
+        0xff4500
+    ];
+
+    for (let i = 0; i < 24; i++) {
+
+        const angle = (Math.PI * 2 / 24) * i;
+        const distance = Phaser.Math.Between(70, 150);
+
+        const particle = this.add.circle(
+            bossX,
+            bossY,
+            Phaser.Math.Between(4, 8),
+            colors[i % colors.length]
         );
 
+        particle.setDepth(31);
+
         this.tweens.add({
-            targets: explosion,
-            scale: 3,
+            targets: particle,
+            x: bossX + Math.cos(angle) * distance,
+            y: bossY + Math.sin(angle) * distance,
             alpha: 0,
-            duration: 700,
-            onComplete: () => explosion.destroy()
+            scale: 0.1,
+            duration: Phaser.Math.Between(600, 850),
+            ease: "Cubic.easeOut",
+            onComplete: () => particle.destroy()
         });
-
-        this.boss.destroy();
-        this.boss = null;
-
-        this.bossBombs = [];
-
-        this.bossNameText.setVisible(false);
-        this.bossHealthGraphics.setVisible(false);
-
-        this.completeMission();// Remove remaining boss bombs
-this.bossBombs.forEach(bomb => {
-    if (bomb && bomb.active) {
-        bomb.destroy();
     }
+
+    // Destroy boss
+    this.boss.destroy();
+    this.boss = null;
+
+    this.bossBombs = [];
+
+    this.bossNameText.setVisible(false);
+    this.bossHealthGraphics.setVisible(false);
+
+    this.time.delayedCall(900, () => {
+    this.completeMission();
 });
 
-this.bossBombs = [];
-    }
+    // Remove remaining boss bombs
+    this.bossBombs.forEach(bomb => {
+        if (bomb && bomb.active) {
+            bomb.destroy();
+        }
+    });
 
-    // ==========================================
-    // 31. COMPLETE MISSION
-    // ==========================================
+    this.bossBombs = [];
+}
 
- 
+// ==========================================
+// 31. COMPLETE MISSION
+// ==========================================
+
 async completeMission() {
 
     if (this.missionCompleted || this.gameOver) return;
 
     this.missionCompleted = true;
 
-    this.messageText.setText("MISSION COMPLETED - SAVING REWARDS...");
-    this.messageText.setVisible(true);
-
-    const savedResult = await this.submitSessionResult("COMPLETED");
-
-    if (!savedResult) {
-        this.missionCompleted = false;
-        this.messageText.setText("REWARD SAVE FAILED - TRY AGAIN");
-        return;
-    }
-
-    const sectorNumber = Math.ceil(this.missionNumber / 10);
-
-    const missionWithinSector =
-        ((this.missionNumber - 1) % 10) + 1;
-
-    const missionId =
-        `sector-${sectorNumber}-mission-${String(missionWithinSector).padStart(2, "0")}`;
-
-    try {
-        await saveCompletedMission(missionId, {
-            score: this.score,
-            stars: 1
-        });
-    } catch (error) {
-        console.error("Mission progress saving failed:", error);
-    }
-        window.dispatchEvent(new Event("missionProgressUpdated"));
-
+    // Hide the saving notification to prevent overlap
     this.messageText.setVisible(false);
 
+    // Show mission completion title
     this.completedText.setText(
         "MISSION " + this.missionNumber + " COMPLETED!"
     );
 
     this.completedText.setVisible(true);
 
+    // Show final results
     this.completedScoreText.setText(
         "Score: " + this.score +
         "\nStars: 1 / 3" +
@@ -2483,41 +3045,117 @@ async completeMission() {
     );
 
     this.completedScoreText.setVisible(true);
+
+    // Separate MOBILE and DESKTOP layouts
+    const isMobileCompletion = this.scale.width <= 768;
+
+    if (isMobileCompletion) {
+
+        // MOBILE LAYOUT
+        const centerX = this.scale.width / 2;
+        const screenHeight = this.scale.height;
+
+        this.completedText
+            .setPosition(centerX, screenHeight * 0.20)
+            .setFontSize(22)
+            .setOrigin(0.5);
+
+        this.completedScoreText
+            .setPosition(centerX, screenHeight * 0.38)
+            .setFontSize(15)
+            .setAlign("center")
+            .setOrigin(0.5);
+
+        this.nextMissionText
+            .setPosition(centerX, screenHeight * 0.68)
+            .setFontSize(16)
+            .setPadding({ x: 14, y: 9 })
+            .setOrigin(0.5)
+            .setInteractive({ useHandCursor: true });
+
+        this.playAgainText
+            .setPosition(centerX, screenHeight * 0.82)
+            .setFontSize(16)
+            .setPadding({ x: 14, y: 9 })
+            .setOrigin(0.5)
+            .setInteractive({ useHandCursor: true });
+
+    } else {
+
+        // DESKTOP LAYOUT
+        const centerX = this.scale.width / 2;
+        const centerY = this.scale.height / 2;
+
+        this.completedText
+            .setPosition(centerX, centerY - 130)
+            .setFontSize(42)
+            .setOrigin(0.5);
+
+        this.completedScoreText
+            .setPosition(centerX, centerY - 15)
+            .setFontSize(22)
+            .setAlign("center")
+            .setOrigin(0.5);
+
+        this.nextMissionText
+            .setPosition(centerX, centerY + 115)
+            .setFontSize(22)
+            .setPadding({ x: 20, y: 12 })
+            .setOrigin(0.5)
+            .setInteractive({ useHandCursor: true });
+
+        this.playAgainText
+            .setPosition(centerX, centerY + 185)
+            .setFontSize(22)
+            .setPadding({ x: 20, y: 12 })
+            .setOrigin(0.5)
+            .setInteractive({ useHandCursor: true });
+    }
+
+    // Show buttons immediately
     this.nextMissionText.setText("NEXT MISSION");
     this.nextMissionText.setVisible(true);
+
     this.playAgainText.setVisible(true);
-}
 
+    // Save rewards in the background
+    const savedResult = await this.submitSessionResult("COMPLETED");
 
-togglePause() {
+    if (!savedResult) {
 
-    if (this.gameOver || this.missionCompleted) return;
+        this.missionCompleted = false;
 
-    this.isPaused = !this.isPaused;
+        this.completedText.setVisible(false);
+        this.completedScoreText.setVisible(false);
+        this.nextMissionText.setVisible(false);
+        this.playAgainText.setVisible(false);
 
-    this.pauseOverlay.setVisible(this.isPaused);
-    this.pausedTitle.setVisible(this.isPaused);
-    this.resumeText.setVisible(this.isPaused);
+        this.messageText.setText("REWARD SAVE FAILED - TRY AGAIN");
+        this.messageText.setVisible(true);
 
-    this.pauseText.setVisible(!this.isPaused);
-
-    if (this.isPaused) {
-        this.time.paused = true;
-        this.tweens.pauseAll();
-
-        if (this.physics && this.physics.world) {
-            this.physics.world.pause();
-        }
-    } else {
-        this.time.paused = false;
-        this.tweens.resumeAll();
-
-        if (this.physics && this.physics.world) {
-            this.physics.world.resume();
-        }
+        return;
     }
-}
 
+    // Save mission progress separately
+    const sectorNumber = Math.ceil(this.missionNumber / 10);
+
+    const missionWithinSector =
+        ((this.missionNumber - 1) % 10) + 1;
+
+    const missionId =
+        `sector-${sectorNumber}-mission-${String(missionWithinSector).padStart(2, "0")}`;
+
+    Promise.resolve(saveCompletedMission(missionId, {
+        score: this.score,
+        stars: 1
+    }))
+    .then(() => {
+        window.dispatchEvent(new Event("missionProgressUpdated"));
+    })
+    .catch(error => {
+        console.error("Mission progress saving failed:", error);
+    });
+}
 
     // ==========================================
     // 32. FIRE PLAYER WEAPON
@@ -2621,8 +3259,20 @@ updatePlayerMovement(delta) {
         this.ship.y += speed;
     }
 
-    this.ship.x = Phaser.Math.Clamp(this.ship.x, 35, 865);
-    this.ship.y = Phaser.Math.Clamp(this.ship.y, 300, 570);
+   const isMobile = this.scale.width <= 768;
+
+const minX = 35;
+const maxX = isMobile ? this.screenWidth - 35 : 865;
+const mobileBottomLimit = this.screenHeight - 75;
+
+const minY = isMobile
+    ? Math.min(this.screenHeight * 0.35, mobileBottomLimit)
+    : 300;
+
+const maxY = isMobile ? mobileBottomLimit : 570;
+
+this.ship.x = Phaser.Math.Clamp(this.ship.x, minX, maxX);
+this.ship.y = Phaser.Math.Clamp(this.ship.y, minY, maxY);
 }
     
     // ==========================================
@@ -2827,39 +3477,64 @@ updatePlayerMovement(delta) {
 
         const movementFactor = delta / 16.67;
 
-        
-        // Move background stars safely
-        if (this.stars) {
+  
+        // ==========================================
+        // SMOOTH ANIMATED STAR MOVEMENT AND TWINKLING
+        // ==========================================
+// ==========================================
+// SMOOTH STAR MOVEMENT AND SOFT TWINKLING
+// ==========================================
 
-            let starObjects = [];
+if (this.stars && Array.isArray(this.stars)) {
 
-            if (Array.isArray(this.stars)) {
-                starObjects = this.stars;
-            } else if (typeof this.stars.getChildren === "function") {
-                starObjects = this.stars.getChildren();
-            } else if (this.stars.children?.entries) {
-                starObjects = this.stars.children.entries;
-            }
+    this.stars.forEach(star => {
 
-            starObjects.forEach(star => {
+        if (!star || !star.active) return;
 
-                if (!star || !star.active) return;
+        const speed = star.getData("speed");
+        const baseAlpha = star.getData("baseAlpha");
 
-                star.y += 1.5 * movementFactor;
+        let twinkle = star.getData("twinkle");
 
-                if (star.y > 620) {
-                    star.y = -10;
-                    star.x = Phaser.Math.Between(0, 900);
-                }
-            });
-        }
+        const twinkleSpeed = star.getData("twinkleSpeed");
 
-        // Player movement
+        // Smooth downward movement
+        star.y += speed * movementFactor;
+// Recycle stars smoothly without changing their horizontal position
+if (star.y > this.screenHeight + 10) {
+
+    star.y = -10;
+
+}
+
+        // Gentle twinkling
+        twinkle += 0.015 * twinkleSpeed * movementFactor;
+
+        star.setData("twinkle", twinkle);
+
+        const glow = Math.sin(twinkle) * 0.08;
+
+        star.setAlpha(
+            Phaser.Math.Clamp(
+                baseAlpha + glow,
+                0.4,
+                0.95
+            )
+        );
+
+    });
+
+}
+        // ==========================================
+        // PLAYER MOVEMENT
+        // ==========================================
+
         this.updatePlayerMovement(delta);
 
-        
+        // ==========================================
+        // KEEP SHIELD VISUAL ATTACHED TO PLAYER
+        // ==========================================
 
-        // Keep shield visual attached to player
         if (this.shieldGraphic) {
 
             const shieldActive =
@@ -2873,6 +3548,7 @@ updatePlayerMovement(delta) {
 
             this.shieldGraphic.setVisible(shieldActive);
         }
+
 // ==========================================
 // PLAYER SHOOTING - KEYBOARD + MOBILE
 // ==========================================
@@ -2906,33 +3582,38 @@ this.updateMissiles(delta);
             enemy.x += enemy.velocityX * movementFactor;
             enemy.y += enemy.velocityY * movementFactor;
 
-           // ------------------------------------------
-// KEEP ENEMIES INSIDE THE GAME SCREEN
-// ------------------------------------------
+            // ------------------------------------------
+            // RESPONSIVE ENEMY MOVEMENT BOUNDARIES
+            // ------------------------------------------
 
-// Left boundary
-if (enemy.x <= 35 && enemy.velocityX < 0) {
-    enemy.x = 35;
-    enemy.velocityX *= -1;
-}
+            const leftBoundary = 35;
+            const rightBoundary = this.screenWidth - 35;
+            const topBoundary = 35;
+            const bottomBoundary = this.screenHeight - 35;
 
-// Right boundary
-else if (enemy.x >= 865 && enemy.velocityX > 0) {
-    enemy.x = 865;
-    enemy.velocityX *= -1;
-}
+            // Left boundary
+            if (enemy.x <= leftBoundary && enemy.velocityX < 0) {
+                enemy.x = leftBoundary;
+                enemy.velocityX *= -1;
+            }
 
-// Top boundary
-if (enemy.y <= 35 && enemy.velocityY < 0) {
-    enemy.y = 35;
-    enemy.velocityY *= -1;
-}
+            // Right boundary
+            else if (enemy.x >= rightBoundary && enemy.velocityX > 0) {
+                enemy.x = rightBoundary;
+                enemy.velocityX *= -1;
+            }
 
-// Bottom boundary
-else if (enemy.y >= 605 && enemy.velocityY > 0) {
-    enemy.y = 605;
-    enemy.velocityY *= -1;
-}
+            // Top boundary
+            if (enemy.y <= topBoundary && enemy.velocityY < 0) {
+                enemy.y = topBoundary;
+                enemy.velocityY *= -1;
+            }
+
+            // Bottom boundary
+            else if (enemy.y >= bottomBoundary && enemy.velocityY > 0) {
+                enemy.y = bottomBoundary;
+                enemy.velocityY *= -1;
+            }
 
             // ------------------------------------------
             // ROTATE ENEMY TOWARDS ITS MOVEMENT DIRECTION

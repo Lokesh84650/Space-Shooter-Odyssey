@@ -22,12 +22,12 @@ function PhaserGame({
             parent: gameRef.current,
             backgroundColor: "#08091F",
 
-            // Responsive scaling for desktop, tablet and mobile
-            scale: {
-                mode: Phaser.Scale.FIT,
-                autoCenter: Phaser.Scale.CENTER_BOTH
-            },
-
+         scale: {
+    mode: Phaser.Scale.RESIZE,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+    parent: gameRef.current,
+    fullscreenTarget: gameRef.current
+},
             scene: [SpaceScene]
         };
 
