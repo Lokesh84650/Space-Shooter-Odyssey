@@ -36,6 +36,8 @@ public Player loginPlayer(String email, String password) {
 
     Player player = playerRepository.findByEmail(email);
 
+    System.out.println("LOGIN CHECK - Player found: " + (player != null));
+
     if (player == null) {
         throw new RuntimeException("Invalid email or password!");
     }
@@ -45,11 +47,12 @@ public Player loginPlayer(String email, String password) {
             player.getPassword()
     );
 
+    System.out.println("LOGIN CHECK - Password matches: " + passwordMatches);
+
     if (!passwordMatches) {
         throw new RuntimeException("Invalid email or password!");
     }
 
     return player;
 }
-
 }
